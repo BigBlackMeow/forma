@@ -1,5 +1,5 @@
 // Forma – offline režim. Při změně souborů zvyš číslo verze.
-const CACHE = 'forma-v1';
+const CACHE = 'forma-v2';
 const FILES = [
   './', './index.html', './styles.css', './app.js', './program.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

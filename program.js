@@ -28,8 +28,8 @@ const WARMUP = [
 ];
 
 const COOLDOWN = [
-  { name: 'Protažení hrudníku', sec: 30, cue: 'Předloktí na zárubeň, pomalu se otoč od ní. Půlka času na každou stranu.' },
-  { name: 'Protažení stehen', sec: 40, cue: 'Ve stoje přitáhni patu k hýždi. Půlka času na každou nohu.' },
+  { name: 'Protažení hrudníku', sec: 40, perSide: true, cue: 'Předloktí na zárubeň, pomalu se otoč od ní. V půlce pípne – vyměň ruku.' },
+  { name: 'Protažení stehen', sec: 40, perSide: true, cue: 'Ve stoje přitáhni patu k hýždi. V půlce pípne – vyměň nohu.' },
   { name: 'Dětská pozice', sec: 40, cue: 'Klek, sedni na paty, ruce daleko před sebe. Dýchej.' },
 ];
 

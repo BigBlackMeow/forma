@@ -1,7 +1,7 @@
 'use strict';
 
 const KEY = 'forma.v1';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const app = document.getElementById('app');
 
 /* ================= Pomocné funkce ================= */
@@ -154,7 +154,7 @@ function buildSteps(type) {
       if (!last) steps.push({ k: 'rest', sec: s === ex.sets ? ex.rest + 15 : ex.rest });
     }
   });
-  COOLDOWN.forEach((w, i) => steps.push({ k: 'cool', name: w.name, cue: w.cue, sec: w.sec, i, n: COOLDOWN.length }));
+  COOLDOWN.forEach((w, i) => steps.push({ k: 'cool', name: w.name, cue: w.cue, sec: w.sec, perSide: !!w.perSide, i, n: COOLDOWN.length }));
   return steps;
 }
 function startWorkout(type) {
@@ -168,7 +168,7 @@ const curStep = () => S.active && S.active.steps[S.active.idx];
 function enterStep() {
   const st = curStep(); UI.timer = null; UI.repVal = null;
   if (!st) { finishWorkout(); return; }
-  if (st.k === 'warm' || st.k === 'cool' || st.k === 'rest') startTimer(st.sec);
+  if (st.k === 'warm' || st.k === 'rest') startTimer(st.sec);
   render(); window.scrollTo(0, 0);
 }
 function nextStep() { S.active.idx++; save(); enterStep(); }
@@ -225,10 +225,13 @@ function togglePause() {
   if (t.paused) { t.end = Date.now() + t.remain * 1000; t.paused = false; } else { t.remain = timerRemain(); t.paused = true; }
   render();
 }
+// Má krok v půlce času vyměnit stranu?
+const stepPerSide = st => (st.k === 'set' ? isPerSide(st.id, S.active.snap[st.id].level) : !!st.perSide);
 function timerDone() {
   const t = UI.timer, st = curStep();
   if (t.mode === 'prep') {
     beep(990, 0.3, 0.3); buzz(200);
+    if (st.k === 'cool') { startTimer(st.sec); render(); return; }
     const sn = S.active.snap[st.id];
     startTimer(sn.target * (isPerSide(st.id, sn.level) ? 2 : 1)); render(); return;
   }
@@ -258,7 +261,7 @@ setInterval(() => {
   const t = UI.timer; if (!t || t.paused) return;
   const r = timerRemain(), whole = Math.ceil(r), st = curStep();
   if (whole !== t.lastWhole) { t.lastWhole = whole; if (whole >= 1 && whole <= 3) beep(660, 0.1); }
-  if (t.mode === 'run' && st.k === 'set' && isPerSide(st.id, S.active.snap[st.id].level) && !t.halfDone && r <= t.total / 2) {
+  if (t.mode === 'run' && (st.k === 'set' || st.k === 'cool') && stepPerSide(st) && !t.halfDone && r <= t.total / 2) {
     t.halfDone = true; beep(990, 0.3, 0.3); buzz(200); render(); return;
   }
   if (r <= 0) { timerDone(); return; }
@@ -485,11 +488,20 @@ function vWorkout() {
   let body = '';
 
   if (st.k === 'warm' || st.k === 'cool') {
-    body = `<div class="phase">${st.k === 'warm' ? 'Rozcvička' : 'Protažení'} · ${st.i + 1}/${st.n}</div>
-      <h1 class="wname">${st.name}</h1><p class="cue">${st.cue}</p>
-      ${ring(timerRemain(), t.total)}
-      <div class="row"><button class="btn ghost" data-a="pause">${t.paused ? 'Pokračovat' : 'Pauza'}</button><button class="btn" data-a="next">Další</button></div>
-      ${st.k === 'warm' ? '<button class="link" data-a="skipwarm">Přeskočit rozcvičku</button>' : '<button class="link" data-a="finish">Dokončit trénink</button>'}`;
+    const head = `<div class="phase">${st.k === 'warm' ? 'Rozcvička' : 'Protažení'} · ${st.i + 1}/${st.n}</div>
+      <h1 class="wname">${st.name}</h1><p class="cue">${st.cue}</p>`;
+    const tail = st.k === 'warm' ? '<button class="link" data-a="skipwarm">Přeskočit rozcvičku</button>' : '<button class="link" data-a="finish">Dokončit trénink</button>';
+    if (!t) {
+      // Protažení čeká, až si to přečteš a klepneš na Start
+      body = `${head}${ring(st.sec, st.sec, st.perSide ? `${Math.round(st.sec / 2)} s každá strana` : 'sekund')}
+        <button class="btn primary big" data-a="tstart">Start</button>${tail}`;
+    } else if (t.mode === 'prep') {
+      body = `${head}${ring(timerRemain(), t.total, 'zaujmi pozici')}<div class="row"><button class="btn ghost" data-a="tcancel">Zpět</button></div>`;
+    } else {
+      const side = st.perSide ? (t.halfDone ? 'druhá strana' : 'první strana') : '';
+      body = `${head}${ring(timerRemain(), t.total, side)}
+        <div class="row"><button class="btn ghost" data-a="pause">${t.paused ? 'Pokračovat' : 'Pauza'}</button><button class="btn" data-a="next">Další</button></div>${tail}`;
+    }
   } else if (st.k === 'rest') {
     const nx = stepTitle(a.steps[a.idx + 1]);
     body = `<div class="phase">Pauza</div>
@@ -615,7 +627,7 @@ const actions = {
   skipex: () => skipExercise(),
   rep: el => { UI.repVal = Math.max(0, UI.repVal + +el.dataset.d); const n = document.querySelector('.stepper .huge'); if (n) n.textContent = UI.repVal; },
   done: () => { record(curStep(), UI.repVal); beep(880, 0.15); nextStep(); },
-  tstart: () => { startTimer(3, 'prep'); beep(660, 0.1); render(); },
+  tstart: () => { startTimer(curStep().k === 'cool' ? 5 : 3, 'prep'); beep(660, 0.1); render(); },
   tcancel: () => { UI.timer = null; render(); },
   early: () => finishTimedEarly(),
   chart: el => { UI.chart = el.dataset.v; render(); },
