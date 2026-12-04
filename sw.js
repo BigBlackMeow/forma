@@ -1,12 +1,13 @@
 // Forma – offline režim. Při změně souborů zvyš číslo verze.
-const CACHE = 'forma-v2';
+const CACHE = 'forma-v3';
 const FILES = [
-  './', './index.html', './styles.css', './app.js', './program.js', './manifest.webmanifest',
+  './', './index.html', './styles.css', './app.js', './program.js', './figures.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' = vždy čerstvé soubory ze serveru, ne starší kopie z prohlížeče
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -23,7 +24,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     caches.open(CACHE).then(cache =>
       cache.match(e.request, { ignoreSearch: true }).then(hit => {
-        const net = fetch(e.request)
+        const net = fetch(e.request.url, { cache: 'no-cache' })
           .then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; })
           .catch(() => hit);
         return hit || net;

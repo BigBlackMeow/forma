@@ -1,7 +1,7 @@
 'use strict';
 
 const KEY = 'forma.v1';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const app = document.getElementById('app');
 
 /* ================= Pomocné funkce ================= */
@@ -328,7 +328,7 @@ function vHome() {
   const type = S.next, W = WORKOUTS[type];
   const list = W.items.map(id => {
     const p = prog(id), b = BOARD[EXERCISES[id].board];
-    return `<li><i class="dot" style="background:${b ? b.color : 'var(--line)'}"></i><div><b>${EXERCISES[id].name}</b><span>${esc(levelOf(id, p.level).name)}</span></div><em>${targetText(id, p.level, p.target)}</em></li>`;
+    return `<li data-a="how" data-id="${id}"><i class="dot" style="background:${b ? b.color : 'var(--line)'}"></i><div><b>${EXERCISES[id].name}</b><span>${esc(levelOf(id, p.level).name)}</span></div><em>${targetText(id, p.level, p.target)}</em></li>`;
   }).join('');
   const other = type === 'A' ? 'B' : 'A';
 
@@ -407,7 +407,7 @@ function vProgress() {
   const levels = Object.keys(EXERCISES).map(id => {
     const ex = EXERCISES[id], p = prog(id), b = BOARD[ex.board], rec = S.records[`${id}:${p.level}`];
     return `<li><i class="dot" style="background:${b ? b.color : 'var(--line)'}"></i>
-      <div><b>${ex.name}</b><span>${esc(levelOf(id, p.level).name)} · úroveň ${p.level + 1}/${ex.levels.length}${rec != null ? ` · rekord ${rec}${ex.type === 'time' ? ' s' : ''}` : ''}</span></div>
+      <div data-a="how" data-id="${id}"><b>${ex.name}</b><span>${esc(levelOf(id, p.level).name)} · úroveň ${p.level + 1}/${ex.levels.length}${rec != null ? ` · rekord ${rec}${ex.type === 'time' ? ' s' : ''}` : ''}</span></div>
       <div class="adj"><button data-a="adj" data-id="${id}" data-d="-1" aria-label="Lehčí">−</button><em>${p.target}${ex.type === 'time' ? ' s' : ''}</em><button data-a="adj" data-id="${id}" data-d="1" aria-label="Těžší">+</button></div></li>`;
   }).join('');
   const hist = S.sessions.slice().reverse().slice(0, 40).map(s => `<li><div><b>${WORKOUTS[s.type].name}</b><span>${fmtDate(s.date)} · ${fmtMin(s.dur)} · ${sessionReps(s)} opak.</span></div><button class="icon" data-a="delsess" data-id="${s.id}" aria-label="Smazat">${IC.x}</button></li>`).join('');
@@ -517,6 +517,7 @@ function vWorkout() {
       <h1 class="wname">${ex.name}</h1>
       <div class="meta">${boardChip(st.id)}<span class="chip">${esc(L.name)}</span></div>
       <p class="cue">${ex.cue}</p>
+      <button class="figbox" data-a="how" data-id="${st.id}" data-lv="${sn.level}">${figSVG(L.anim, BOARD[ex.board] && BOARD[ex.board].color)}<span>Jak na to ›</span></button>
       <div class="setdots">${dots}<span>Série ${st.set}/${st.sets}</span></div>`;
     if (ex.type === 'reps') {
       if (UI.repVal == null) UI.repVal = res[st.set - 2] != null ? res[st.set - 2] : sn.target;
@@ -541,7 +542,7 @@ function vWorkout() {
       }
     }
   }
-  return `<div class="workout">${top}<main class="wbody">${body}</main></div>`;
+  return `<div class="workout">${top}<main class="wbody${st.k === 'set' ? ' compact' : ''}">${body}</main></div>`;
 }
 
 function vSummary() {
@@ -571,7 +572,25 @@ function vSummary() {
   </main>`;
 }
 
+function vHow() {
+  const id = UI.howId, ex = EXERCISES[id]; if (!ex) return '';
+  const lv = Math.min(UI.howLv, ex.levels.length - 1), L = ex.levels[lv], b = BOARD[ex.board], cur = prog(id).level;
+  const lvBtns = ex.levels.map((x, i) => `<button class="${i === lv ? 'on' : ''}" data-a="howlv" data-i="${i}">${i + 1}${i === cur ? ' •' : ''}</button>`).join('');
+  return `<div class="sheet-bg" data-a="closesheet"></div>
+    <div class="sheet how" role="dialog" aria-label="Jak na to">
+      <div class="row-between"><div><div class="eyebrow">Jak na to</div><h2>${ex.name}</h2></div><button class="icon" data-a="closesheet" aria-label="Zavřít">${IC.x}</button></div>
+      <div class="meta">${boardChip(id)}<span class="chip">${esc(L.name)}</span></div>
+      <div class="figbig">${figSVG(L.anim, b && b.color)}</div>
+      ${L.tip ? `<p class="tip">${esc(L.tip)}</p>` : ''}
+      <ol class="steps">${ex.how.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      ${ex.mistakes ? `<div class="warn"><b>Pozor na</b><ul>${ex.mistakes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      <div class="lvlpick"><span>Úroveň</span><div class="seg small">${lvBtns}</div></div>
+      <button class="btn ghost" data-a="closesheet">Zavřít</button>
+    </div>`;
+}
+
 function vSheet() {
+  if (UI.sheet === 'how') return vHow();
   if (UI.sheet !== 'body') return '';
   const lw = bodySeries('weight').slice(-1)[0], la = bodySeries('waist').slice(-1)[0], today = dkey();
   return `<div class="sheet-bg" data-a="closesheet"></div>
@@ -591,6 +610,7 @@ function render() {
   if (UI.view === 'workout' && !S.active) UI.view = 'home';
   app.className = `v-${UI.view}`;
   app.innerHTML = (views[UI.view] || vHome)() + vSheet();
+  if (typeof drawFigs === 'function') drawFigs();
 }
 
 /* ================= Akce ================= */
@@ -633,6 +653,8 @@ const actions = {
   chart: el => { UI.chart = el.dataset.v; render(); },
   sheet: el => { UI.sheet = el.dataset.v; render(); const i = document.getElementById('mw'); if (i) setTimeout(() => i.focus(), 50); },
   closesheet: () => { UI.sheet = null; render(); },
+  how: el => { UI.howId = el.dataset.id; UI.howLv = el.dataset.lv != null ? +el.dataset.lv : prog(el.dataset.id).level; UI.sheet = 'how'; render(); },
+  howlv: el => { UI.howLv = +el.dataset.i; render(); const f = document.querySelector('.sheet.how'); if (f) f.scrollTop = 0; },
   savebody: () => {
     const date = document.getElementById('md').value || dkey();
     const w = num(document.getElementById('mw').value), wa = num(document.getElementById('ma').value);

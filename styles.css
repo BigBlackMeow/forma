@@ -202,6 +202,36 @@ input:focus { border-color: var(--accent); }
 .upnext b { font-size: 18px; }
 .upnext em { font-style: normal; color: var(--muted); font-size: 14px; }
 
+/* ukázky cviků */
+.fig { display: block; width: 100%; height: auto; margin: 0 auto; stroke-linecap: round; stroke-linejoin: round; }
+.fig polyline { fill: none; stroke: var(--text); stroke-width: 4.2; }
+.fig .far { stroke: var(--muted); opacity: .55; }
+.fig.front .far { stroke: var(--text); opacity: 1; }
+.fig .head { fill: var(--text); stroke: none; }
+.fig .floor { stroke: var(--line); stroke-width: 1.5; }
+.fig .prop { fill: #3a3f49; stroke: none; }
+.fig .chair { fill: none; stroke: #4a505b; stroke-width: 3; }
+.figbox { position: relative; display: block; width: 100%; background: var(--surface); border-radius: 16px; padding: 4px 8px; }
+.figbox .fig { max-height: 104px; }
+.figbox span { position: absolute; right: 12px; top: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.figbig { background: var(--bg); border-radius: 14px; padding: 8px; }
+.figbig .fig { max-height: 190px; }
+.sheet.how { max-height: 90vh; max-height: 90dvh; overflow-y: auto; gap: 12px; }
+.sheet.how h2 { font-size: 24px; }
+.tip { margin: 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; font-size: 14px; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.steps li::marker { color: var(--accent); font-weight: 700; }
+.warn { background: rgba(255, 107, 94, .08); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.warn b { color: var(--danger); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.warn ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.lvlpick { display: flex; align-items: center; gap: 10px; }
+.lvlpick .seg { flex: 1; }
+.lvlpick > span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.compact .ring { width: min(54vw, 210px); margin: 4px auto; }
+.compact .rin .huge { font-size: 60px; }
+.exlist li[data-a], .levels [data-a] { cursor: pointer; }
+.exlist li[data-a]:active { opacity: .6; }
+
 /* shrnutí */
 .summary { position: relative; overflow: hidden; }
 .summary .hero { font-size: 56px; letter-spacing: -0.04em; color: var(--accent); }
